@@ -86,6 +86,7 @@
             ? `Tandai "${task.title}" belum selesai`
             : `Tandai "${task.title}" selesai`
         );
+        cekBtn.addEventListener("click", () => toggleTask(task.id));
 
         // Membuat teks judul tugas di bagian tengah
         const judulSpan = document.createElement("span");
@@ -107,10 +108,64 @@
             <path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"></path>
           </svg>
         `;
+        hapusBtn.addEventListener("click", () => deleteTask(task.id));
 
         li.append(cekBtn, judulSpan, hapusBtn);
         daftarEl.appendChild(li);
       });
+
+      updateProgress();
+    }
+
+    // =====================================================
+    // 3. BAGIAN ANGGOTA B — VALIDASI & STATUS SELESAI
+    // =====================================================
+
+    // Fitur 3: Mengubah status tugas menjadi selesai atau belum selesai
+    function toggleTask(id) {
+      tasks = tasks.map((task) =>
+        task.id === id ? { ...task, done: !task.done } : task
+      );
+      renderTasks();
+    }
+
+    // Fitur 4: Memastikan judul tugas tidak kosong
+    function validateInput(judul) {
+      if (judul.trim() === "") {
+        return { valid: false, pesan: "Judul tugas tidak boleh kosong." };
+      }
+      return { valid: true, pesan: "" };
+    }
+
+    // Menampilkan atau menyembunyikan pesan peringatan di bawah input
+    function showError(pesan) {
+      const errorEl = document.getElementById("error-msg");
+      if (!errorEl) return;
+
+      errorEl.textContent = pesan;
+      errorEl.hidden = pesan === "";
+    }
+
+    // =====================================================
+    // 4. FITUR PENDUKUNG & INISIALISASI HALAMAN
+    // =====================================================
+
+    // Menghapus satu tugas dari daftar berdasarkan ID
+    function deleteTask(id) {
+      tasks = tasks.filter((task) => task.id !== id);
+      renderTasks();
+    }
+
+    // Memperbarui teks jumlah tugas selesai di bagian bawah
+    function updateProgress() {
+      const progressEl = document.getElementById("progress");
+      if (!progressEl) return;
+
+      const total = tasks.length;
+      const selesai = tasks.filter((task) => task.done).length;
+
+      progressEl.textContent =
+        total === 0 ? "Belum ada tugas" : `${selesai} dari ${total} tugas selesai`;
     }
 
     // Mengubah tanggal hari ini ke format Indonesia
@@ -136,11 +191,25 @@
       // Menangani penambahan tugas saat tombol Enter ditekan
       formTambah.addEventListener("submit", (e) => {
         e.preventDefault();
-        if (inputTugas.value.trim() === "") return;
 
+        const hasil = validateInput(inputTugas.value);
+        if (!hasil.valid) {
+          showError(hasil.pesan);
+          inputTugas.focus();
+          return;
+        }
+
+        showError("");
         addTask(inputTugas.value);
         inputTugas.value = "";
         inputTugas.focus();
+      });
+
+      // Menghapus pesan peringatan saat pengguna mulai mengetik
+      inputTugas.addEventListener("input", () => {
+        if (inputTugas.value.trim() !== "") {
+          showError("");
+        }
       });
     }
 
